@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>7.2 - Interactive UI Components</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* ===== 1. COLLAPSIBLE SIDEBAR ===== */
+        .sidebar {
+            width: 250px;
+            min-height: 100vh;
+            background: #1e293b;
+            color: #fff;
+            transition: width 0.3s ease;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1000;
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+        .sidebar.collapsed { width: 60px; }
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px;
+            border-bottom: 1px solid #334155;
+        }
+        .sidebar-header h2 {
+            font-size: 18px;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        .sidebar.collapsed .sidebar-header h2 { display: none; }
+        .sidebar-toggle {
+            background: #334155;
+            border: none;
+            color: #fff;
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .sidebar-toggle:hover { background: #475569; }
+
+        /* 2. ACTIVE SIDEBAR MENU ITEM */
+        .sidebar-menu { list-style: none; padding: 10px 0; }
+        .sidebar-menu li { position: relative; }
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            color: #94a3b8;
+            text-decoration: none;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .sidebar-menu li a:hover { background: #334155; color: #fff; }
+        .sidebar-menu li a.active {
+            background: #3b82f6;
+            color: #fff;
+            border-right: 3px solid #60a5fa;
+        }
+        .sidebar-menu li a .icon { font-size: 18px; min-width: 20px; text-align: center; }
+        .sidebar-menu li a .label { overflow: hidden; }
+        .sidebar.collapsed .sidebar-menu li a .label { display: none; }
+
+        /* 3. SUBMENU EXPAND/COLLAPSE */
+        .submenu {
+            list-style: none;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+            background: #0f172a;
+        }
+        .submenu.open { max-height: 300px; }
+        .submenu li a { padding-left: 50px; font-size: 13px; }
+        .submenu-toggle::after {
+            content: '▶';
+            font-size: 10px;
+            margin-left: auto;
+            transition: transform 0.3s;
+        }
+        .submenu-toggle.open::after { transform: rotate(90deg); }
+        .sidebar.collapsed .submenu { display: none; }
+        .sidebar.collapsed .submenu-toggle::after { display: none; }
+
+        /* ===== MAIN CONTENT AREA ===== */
+        .main-content {
+            margin-left: 250px;
+            flex: 1;
+            transition: margin-left 0.3s ease;
+            min-height: 100vh;
+            padding-bottom: 80px;
+        }
+        .main-content.expanded { margin-left: 60px; }
+
+        /* ===== 4. TOGGLE HEADER ===== */
+        .main-header {
+            background: #fff;
+            padding: 15px 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.08);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+        .main-header.hidden { transform: translateY(-100%); opacity: 0; }
+        .header-left { display: flex; align-items: center; gap: 15px; }
+        .header-left h1 { font-size: 20px; color: #1e293b; }
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+        .btn-primary { background: #3b82f6; color: #fff; }
+        .btn-primary:hover { background: #2563eb; }
+        .btn-secondary { background: #e2e8f0; color: #475569; }
+        .btn-secondary:hover { background: #cbd5e1; }
+        .btn-danger { background: #ef4444; color: #fff; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-success { background: #22c55e; color: #fff; }
+        .btn-success:hover { background: #16a34a; }
+        .btn-sm { padding: 5px 10px; font-size: 12px; }
+        .header-actions { display: flex; gap: 10px; align-items: center; }
+
+        /* ===== 5. STICKY FOOTER ON SCROLL ===== */
+        .sticky-footer {
+            position: fixed;
+            bottom: 0;
+            left: 250px;
+            right: 0;
+            background: #1e293b;
+            color: #94a3b8;
+            padding: 12px 25px;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transform: translateY(100%);
+            transition: transform 0.3s ease, left 0.3s ease;
+            z-index: 99;
+        }
+        .sticky-footer.visible { transform: translateY(0); }
+        .sticky-footer.expanded { left: 60px; }
+
+        /* ===== 6-7. NOTIFICATION BANNER ===== */
+        .notification-banner {
+            background: #3b82f6;
+            color: #fff;
+            padding: 12px 25px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 14px;
+            transform: translateY(-100%);
+            transition: transform 0.3s ease;
+            position: relative;
+        }
+        .notification-banner.visible { transform: translateY(0); }
+        .notification-banner .close-btn {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 18px;
+            cursor: pointer;
+        }
+        .notification-banner.success { background: #22c55e; }
+        .notification-banner.error { background: #ef4444; }
+
+        /* ===== CONTENT SECTIONS ===== */
+        .content-body { padding: 25px; }
+        .section {
+            background: #fff;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .section-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        /* ===== 8. FLOATING ACTION BUTTON ===== */
+        .fab {
+            position: fixed;
+            bottom: 80px;
+            right: 30px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: #3b82f6;
+            color: #fff;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(59,130,246,0.4);
+            transition: all 0.3s;
+            z-index: 200;
+        }
+        .fab:hover { background: #2563eb; transform: scale(1.1); }
+
+        /* ===== 9-10. TOOLTIP ===== */
+        .tooltip-container { position: relative; display: inline-block; }
+        .tooltip-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .tooltip-text {
+            position: absolute;
+            bottom: 120%;
+            left: 50%;
+            transform: translateX(-50%) scale(0.8);
+            background: #1e293b;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.2s;
+        }
+        .tooltip-text::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 5px solid transparent;
+            border-top-color: #1e293b;
+        }
+        .tooltip-container:hover .tooltip-text {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+
+        /* ===== 11-14. DROPDOWN MENU ===== */
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-btn {
+            padding: 8px 16px;
+            background: #fff;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+        .dropdown-btn:hover { background: #f8fafc; }
+        /* 13. Arrow direction toggle */
+        .dropdown-arrow {
+            font-size: 10px;
+            transition: transform 0.2s;
+        }
+        .dropdown.open .dropdown-arrow { transform: rotate(180deg); }
+        .dropdown-menu {
+            position: absolute;
+            top: 110%;
+            left: 0;
+            min-width: 180px;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            display: none;
+            z-index: 300;
+        }
+        .dropdown.open .dropdown-menu { display: block; }
+        .dropdown-menu a {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 15px;
+            color: #333;
+            text-decoration: none;
+            font-size: 13px;
+        }
+        .dropdown-menu a:hover { background: #f1f5f9; }
+        /* 14. Different icons based on state */
+        .state-icon { font-size: 16px; }
+
+        /* ===== 15. OVERLAY ===== */
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 500;
+            display: none;
+        }
+        .overlay.active { display: block; }
+
+        /* ===== 16-25. CARDS SYSTEM ===== */
+        .cards-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        /* 22. Card count */
+        .card-count { font-size: 13px; color: #64748b; }
+        /* 21. View toggle */
+        .view-toggle { display: flex; gap: 5px; }
+        .view-btn {
+            width: 32px;
+            height: 32px;
+            border: 1px solid #d1d5db;
+            background: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .view-btn.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+        /* 23-24. Category filters */
+        .category-filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; }
+        .filter-btn {
+            padding: 6px 14px;
+            border: 1px solid #d1d5db;
+            background: #fff;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+        .filter-btn:hover { border-color: #3b82f6; color: #3b82f6; }
+        .filter-btn.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+
+        /* 16. Card grid */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 15px;
+        }
+        /* List view */
+        .cards-grid.list-view {
+            grid-template-columns: 1fr;
+        }
+        .cards-grid.list-view .card {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .cards-grid.list-view .card-img { width: 80px; height: 60px; }
+        /* 17. Card hover highlight */
+        .card {
+            background: #fff;
+            border: 2px solid transparent;
+            border-radius: 10px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+            animation: cardAppear 0.3s ease;
+        }
+        @keyframes cardAppear {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card:hover { border-color: #93c5fd; box-shadow: 0 4px 12px rgba(59,130,246,0.15); }
+        /* 18-19. Select/unselect card */
+        .card.selected { border-color: #3b82f6; background: #eff6ff; }
+        .card-img {
+            width: 100%;
+            height: 120px;
+            background: #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+        }
+        .card-title { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+        .card-category { font-size: 11px; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 10px; display: inline-block; }
+
+        /* 20. Selected card details */
+        .card-details {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+        .card-details.visible { display: block; }
+        .card-details h4 { color: #1d4ed8; margin-bottom: 8px; }
+        .card-details p { font-size: 13px; color: #475569; }
+
+        /* 26. No results */
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #94a3b8;
+            display: none;
+        }
+        .no-results.visible { display: block; }
+        .no-results .icon { font-size: 40px; margin-bottom: 10px; }
+
+        /* ===== 27-28. PLACEHOLDER / SKELETON ===== */
+        .placeholder-container { display: none; }
+        .placeholder-container.visible { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; }
+        .skeleton {
+            background: #e2e8f0;
+            border-radius: 8px;
+            padding: 15px;
+            animation: pulse 1.5s infinite;
+        }
+        .skeleton-img { height: 120px; background: #cbd5e1; border-radius: 6px; margin-bottom: 10px; }
+        .skeleton-text { height: 14px; background: #cbd5e1; border-radius: 4px; margin-bottom: 8px; }
+        .skeleton-text.short { width: 60%; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* ===== 29-30. ADD/REMOVE ITEMS ===== */
+        .items-list { margin-top: 10px; }
+        .list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 15px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .list-item.removing {
+            animation: slideOut 0.3s ease forwards;
+        }
+        @keyframes slideOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(20px); height: 0; padding: 0; margin: 0; overflow: hidden; }
+        }
+        .item-input {
+            display: flex;
+            gap: 10px;
+        }
+        .item-input input {
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 13px;
+            flex: 1;
+        }
+
+        /* ===== 31-40. FORM SECTION ===== */
+        .form-section { max-width: 500px; }
+        /* 31. Floating label input */
+        .float-group {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .float-group input {
+            width: 100%;
+            padding: 14px 12px 6px;
+            border: 2px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            background: transparent;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .float-group label {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 14px;
+            transition: all 0.2s;
+            pointer-events: none;
+            background: #fff;
+            padding: 0 4px;
+        }
+        .float-group input:focus + label,
+        .float-group input.has-value + label {
+            top: 0;
+            font-size: 11px;
+            color: #3b82f6;
+        }
+        /* 32. Input border on focus */
+        .float-group input:focus { border-color: #3b82f6; }
+        .float-group input.error-border { border-color: #ef4444; }
+        .float-group input.error-border + label { color: #ef4444; }
+        /* 33. Helper text */
+        .helper-text {
+            font-size: 11px;
+            color: #64748b;
+            margin-top: 4px;
+            display: none;
+        }
+        .helper-text.visible { display: block; }
+        /* 34. Error message after blur */
+        .error-text {
+            font-size: 11px;
+            color: #ef4444;
+            margin-top: 4px;
+            display: none;
+        }
+        .error-text.visible { display: block; }
+        /* 36. Password visibility toggle */
+        .password-group { position: relative; }
+        .password-group .toggle-pw {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #94a3b8;
+        }
+        .password-group .toggle-pw:hover { color: #475569; }
+        .password-group input { padding-right: 40px; }
+        /* 37. Password strength */
+        .strength-bar {
+            height: 4px;
+            background: #e2e8f0;
+            border-radius: 2px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+        .strength-fill {
+            height: 100%;
+            border-radius: 2px;
+            transition: all 0.3s;
+            width: 0;
+        }
+        .strength-text { font-size: 11px; margin-top: 4px; }
+        /* 35. Submit button disabled state */
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        /* 38-39. Success message */
+        .form-success {
+            background: #dcfce7;
+            border: 1px solid #86efac;
+            color: #166534;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            display: none;
+            margin-top: 10px;
+        }
+        .form-success.visible { display: flex; align-items: center; gap: 8px; }
+        /* 40. Disabled inputs */
+        .float-group input:disabled {
+            background: #f1f5f9;
+            color: #94a3b8;
+        }
+
+        /* ===== 41-43. TAB NAVIGATION ===== */
+        .tab-nav {
+            display: flex;
+            border-bottom: 2px solid #e2e8f0;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            padding: 10px 20px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            color: #64748b;
+            position: relative;
+            transition: color 0.2s;
+        }
+        .tab-btn:hover { color: #1e293b; }
+        /* 42. Active tab underline */
+        .tab-btn.active { color: #3b82f6; font-weight: 600; }
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #3b82f6;
+        }
+        .tab-content { display: none; padding: 10px 0; }
+        .tab-content.active { display: block; }
+
+        /* ===== 44-45. STEP INDICATOR ===== */
+        .step-indicator {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .step {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .step.active { background: #3b82f6; color: #fff; }
+        /* 45. Completed steps */
+        .step.completed { background: #22c55e; color: #fff; }
+        .step-line {
+            width: 60px;
+            height: 3px;
+            background: #e2e8f0;
+            transition: background 0.3s;
+        }
+        .step-line.completed { background: #22c55e; }
+        .step-content { display: none; text-align: center; padding: 20px; }
+        .step-content.active { display: block; }
+        .step-actions { display: flex; gap: 10px; justify-content: center; margin-top: 15px; }
+
+        /* ===== 46-47. CONFIRMATION POPUP ===== */
+        .popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0.8);
+            background: #fff;
+            border-radius: 12px;
+            padding: 25px;
+            min-width: 350px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+            z-index: 600;
+            display: none;
+            opacity: 0;
+            transition: all 0.2s;
+        }
+        .popup.active { display: block; opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        .popup h3 { font-size: 18px; margin-bottom: 10px; }
+        .popup p { font-size: 14px; color: #64748b; margin-bottom: 20px; }
+        .popup-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+        /* ===== 48-49. LOADING SPINNER ===== */
+        .spinner-container { text-align: center; padding: 20px; display: none; }
+        .spinner-container.visible { display: block; }
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e2e8f0;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 10px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner-success { display: none; text-align: center; padding: 20px; }
+        .spinner-success.visible { display: block; }
+        .spinner-success .checkmark { font-size: 40px; color: #22c55e; }
+    </style>
+</head>
+<body>
+
+    <!-- ===== 1-3. SIDEBAR ===== -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2>Dashboard</h2>
+            <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()">☰</button>
+        </div>
+        <ul class="sidebar-menu">
+            <li>
+                <a href="#" class="active" onclick="setActiveMenu(this, event)">
+                    <span class="icon">🏠</span>
+                    <span class="label">Home</span>
+                </a>
+            </li>
+            <li>
+                <a href="#" class="submenu-toggle" onclick="toggleSubmenu(this, event)">
+                    <span class="icon">📦</span>
+                    <span class="label">Components</span>
+                </a>
+                <ul class="submenu" id="submenu1">
+                    <li><a href="#" onclick="setActiveMenu(this, event)"><span class="label">Cards</span></a></li>
+                    <li><a href="#" onclick="setActiveMenu(this, event)"><span class="label">Forms</span></a></li>
+                    <li><a href="#" onclick="setActiveMenu(this, event)"><span class="label">Tabs</span></a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="#" class="submenu-toggle" onclick="toggleSubmenu(this, event)">
+                    <span class="icon">⚙️</span>
+                    <span class="label">Settings</span>
+                </a>
+                <ul class="submenu" id="submenu2">
+                    <li><a href="#" onclick="setActiveMenu(this, event)"><span class="label">General</span></a></li>
+                    <li><a href="#" onclick="setActiveMenu(this, event)"><span class="label">Security</span></a></li>
+                </ul>
+            </li>
+            <li>
+                <a href="#" onclick="setActiveMenu(this, event)">
+                    <span class="icon">👤</span>
+                    <span class="label">Profile</span>
+                </a>
+            </li>
+            <li>
+                <a href="#" onclick="setActiveMenu(this, event)">
+                    <span class="icon">📊</span>
+                    <span class="label">Analytics</span>
+                </a>
+            </li>
+        </ul>
+    </aside>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <div class="main-content" id="mainContent">
+
+        <!-- 6-7. NOTIFICATION BANNER -->
+        <div class="notification-banner" id="notifBanner">
+            <span id="notifText">📢 Welcome! You have 3 new notifications.</span>
+            <button class="close-btn" onclick="hideNotification()">✕</button>
+        </div>
+
+        <!-- 4. HEADER -->
+        <div class="main-header" id="mainHeader">
+            <div class="header-left">
+                <h1>Interactive UI Components</h1>
+            </div>
+            <div class="header-actions">
+                <!-- 9-10. TOOLTIPS -->
+                <div class="tooltip-container">
+                    <button class="tooltip-icon" onclick="toggleHeader()">👁</button>
+                    <span class="tooltip-text">Toggle Header</span>
+                </div>
+                <div class="tooltip-container">
+                    <button class="tooltip-icon" onclick="showNotification('📢 New notification appeared!', '')">🔔</button>
+                    <span class="tooltip-text">Show Notification</span>
+                </div>
+                <div class="tooltip-container">
+                    <button class="tooltip-icon" onclick="showNotification('✅ Auto-hide in 3 seconds', 'success')">⏱</button>
+                    <span class="tooltip-text">Auto-hide Notification</span>
+                </div>
+
+                <!-- 11-14. DROPDOWN -->
+                <div class="dropdown" id="dropdown1">
+                    <button class="dropdown-btn" onclick="toggleDropdown('dropdown1')">
+                        <span class="state-icon" id="dropdownIcon">📋</span>
+                        Options
+                        <span class="dropdown-arrow">▼</span>
+                    </button>
+                    <div class="dropdown-menu">
+                        <a href="#" onclick="selectDropdownItem('✏️', 'Edit', event)"><span>✏️</span> Edit</a>
+                        <a href="#" onclick="selectDropdownItem('📋', 'Copy', event)"><span>📋</span> Copy</a>
+                        <a href="#" onclick="selectDropdownItem('🗑️', 'Delete', event)"><span>🗑️</span> Delete</a>
+                        <a href="#" onclick="selectDropdownItem('📤', 'Export', event)"><span>📤</span> Export</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CONTENT BODY -->
+        <div class="content-body">
+
+            <!-- ===== NOTIFICATION CONTROLS ===== -->
+            <div class="section">
+                <div class="section-title">6-7. Notification Banner Controls</div>
+                <div class="section-row">
+                    <button class="btn btn-primary" onclick="showNotification('📢 This is a manual notification!', '')">Show Notification</button>
+                    <button class="btn btn-success" onclick="showNotification('✅ Success notification!', 'success')">Success Notification</button>
+                    <button class="btn btn-danger" onclick="showNotification('❌ Error notification!', 'error')">Error Notification</button>
+                    <button class="btn btn-secondary" onclick="showAutoHideNotification()">Auto-hide (3s)</button>
+                    <button class="btn btn-secondary" onclick="hideNotification()">Hide Notification</button>
+                </div>
+            </div>
+
+            <!-- ===== 16-26. CARDS SECTION ===== -->
+            <div class="section">
+                <div class="section-title">16-26. Cards System</div>
+                <div class="cards-toolbar">
+                    <div>
+                        <span class="card-count" id="cardCount">Total: 0 cards</span>
+                    </div>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <!-- 21. View toggle -->
+                        <div class="view-toggle">
+                            <button class="view-btn active" id="gridViewBtn" onclick="setView('grid')">⊞</button>
+                            <button class="view-btn" id="listViewBtn" onclick="setView('list')">☰</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- 23-24. Category filters -->
+                <div class="category-filters">
+                    <button class="filter-btn active" onclick="filterCards('all', this)">All</button>
+                    <button class="filter-btn" onclick="filterCards('design', this)">Design</button>
+                    <button class="filter-btn" onclick="filterCards('dev', this)">Development</button>
+                    <button class="filter-btn" onclick="filterCards('marketing', this)">Marketing</button>
+                    <!-- 25. Reset button -->
+                    <button class="filter-btn" onclick="resetFilters()" style="border-color:#ef4444;color:#ef4444;">✕ Reset</button>
+                </div>
+
+                <!-- 27-28. Placeholder / skeleton -->
+                <div class="placeholder-container visible" id="placeholderContainer">
+                    <div class="skeleton"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div></div>
+                    <div class="skeleton"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div></div>
+                    <div class="skeleton"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div></div>
+                    <div class="skeleton"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div></div>
+                </div>
+
+                <!-- Card grid -->
+                <div class="cards-grid" id="cardsGrid" style="display:none;"></div>
+                <!-- 26. No results -->
+                <div class="no-results" id="noResults">
+                    <div class="icon">🔍</div>
+                    <p>No results found</p>
+                    <button class="btn btn-secondary btn-sm" onclick="resetFilters()" style="margin-top:10px;">Reset Filters</button>
+                </div>
+                <!-- 20. Selected card details -->
+                <div class="card-details" id="cardDetails">
+                    <h4 id="detailTitle"></h4>
+                    <p id="detailDesc"></p>
+                </div>
+            </div>
+
+            <!-- ===== 29-30. ADD/REMOVE ITEMS ===== -->
+            <div class="section">
+                <div class="section-title">29-30. Add & Remove Items with Animation</div>
+                <div class="item-input">
+                    <input type="text" id="newItemInput" placeholder="Enter item name..." onkeydown="if(event.key==='Enter') addItem()">
+                    <button class="btn btn-primary" onclick="addItem()">+ Add</button>
+                </div>
+                <div class="items-list" id="itemsList"></div>
+            </div>
+
+            <!-- ===== 31-40. FORM SECTION ===== -->
+            <div class="section">
+                <div class="section-title">31-40. Form with Floating Labels & Validation</div>
+                <form class="form-section" id="mainForm" onsubmit="handleFormSubmit(event)">
+                    <!-- 31-34. Name input -->
+                    <div class="float-group">
+                        <input type="text" id="formName" oninput="handleInput(this, 'nameHelper')" onblur="handleBlur(this, 'nameError', 'Name is required')" onfocus="hideError('nameError')">
+                        <label for="formName">Full Name</label>
+                        <div class="helper-text" id="nameHelper">Type your full name</div>
+                        <div class="error-text" id="nameError">Name is required</div>
+                    </div>
+                    <!-- Email input -->
+                    <div class="float-group">
+                        <input type="email" id="formEmail" oninput="handleInput(this, 'emailHelper')" onblur="handleBlur(this, 'emailError', 'Valid email is required')" onfocus="hideError('emailError')">
+                        <label for="formEmail">Email Address</label>
+                        <div class="helper-text" id="emailHelper">Enter a valid email</div>
+                        <div class="error-text" id="emailError">Valid email is required</div>
+                    </div>
+                    <!-- 36-37. Password with toggle & strength -->
+                    <div class="float-group password-group">
+                        <input type="password" id="formPassword" oninput="handlePasswordInput(this)" onblur="handleBlur(this, 'pwError', 'Password is required')" onfocus="hideError('pwError')">
+                        <label for="formPassword">Password</label>
+                        <button type="button" class="toggle-pw" onclick="togglePassword()">👁</button>
+                        <div class="error-text" id="pwError">Password is required</div>
+                        <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+                        <div class="strength-text" id="strengthText"></div>
+                    </div>
+                    <!-- 35. Submit button disabled until filled -->
+                    <button type="submit" class="btn btn-primary" id="formSubmitBtn" disabled style="width:100%;padding:12px;">Submit Form</button>
+                    <!-- 38-39. Success message -->
+                    <div class="form-success" id="formSuccess">
+                        <span>✅</span>
+                        <span>Form submitted successfully!</span>
+                    </div>
+                </form>
+            </div>
+
+            <!-- ===== 41-43. TAB NAVIGATION ===== -->
+            <div class="section">
+                <div class="section-title">41-43. Tab Navigation</div>
+                <div class="tab-nav">
+                    <button class="tab-btn active" onclick="switchTab('tab1', this)">Overview</button>
+                    <button class="tab-btn" onclick="switchTab('tab2', this)">Details</button>
+                    <button class="tab-btn" onclick="switchTab('tab3', this)">Settings</button>
+                </div>
+                <div class="tab-content active" id="tab1">
+                    <h3>Overview</h3>
+                    <p style="margin-top:8px;color:#64748b;font-size:14px;">This is the overview tab content. It provides a summary of all available features and components in this interactive UI demo.</p>
+                </div>
+                <div class="tab-content" id="tab2">
+                    <h3>Details</h3>
+                    <p style="margin-top:8px;color:#64748b;font-size:14px;">Here you can find detailed information about each component, including usage instructions and configuration options.</p>
+                </div>
+                <div class="tab-content" id="tab3">
+                    <h3>Settings</h3>
+                    <p style="margin-top:8px;color:#64748b;font-size:14px;">Configure your preferences and customize the behavior of the UI components to suit your needs.</p>
+                </div>
+            </div>
+
+            <!-- ===== 44-49. STEP INDICATOR & POPUP ===== -->
+            <div class="section">
+                <div class="section-title">44-50. Step Indicator, Popup & Loading</div>
+                <!-- 44-45. Step indicator -->
+                <div class="step-indicator" id="stepIndicator">
+                    <div class="step active" id="step1">1</div>
+                    <div class="step-line" id="line1"></div>
+                    <div class="step" id="step2">2</div>
+                    <div class="step-line" id="line2"></div>
+                    <div class="step" id="step3">3</div>
+                </div>
+                <div class="step-content active" id="stepContent1">
+                    <h3>Step 1: Information</h3>
+                    <p style="color:#64748b;font-size:14px;margin-top:8px;">Fill in your basic information to get started.</p>
+                    <div class="step-actions">
+                        <button class="btn btn-primary" onclick="goToStep(2)">Next →</button>
+                    </div>
+                </div>
+                <div class="step-content" id="stepContent2">
+                    <h3>Step 2: Review</h3>
+                    <p style="color:#64748b;font-size:14px;margin-top:8px;">Review your details before proceeding.</p>
+                    <div class="step-actions">
+                        <button class="btn btn-secondary" onclick="goToStep(1)">← Back</button>
+                        <button class="btn btn-primary" onclick="goToStep(3)">Next →</button>
+                    </div>
+                </div>
+                <div class="step-content" id="stepContent3">
+                    <h3>Step 3: Confirm</h3>
+                    <p style="color:#64748b;font-size:14px;margin-top:8px;">Click confirm to complete the process.</p>
+                    <div class="step-actions">
+                        <button class="btn btn-secondary" onclick="goToStep(2)">← Back</button>
+                        <!-- 46. Show confirmation popup -->
+                        <button class="btn btn-success" onclick="showPopup()">Confirm ✓</button>
+                    </div>
+                </div>
+
+                <!-- 48-49. Spinner & success -->
+                <div class="spinner-container" id="spinnerContainer">
+                    <div class="spinner"></div>
+                    <p style="color:#64748b;font-size:14px;">Processing...</p>
+                </div>
+                <div class="spinner-success" id="spinnerSuccess">
+                    <div class="checkmark">✅</div>
+                    <h3 style="margin-top:10px;color:#166534;">Completed Successfully!</h3>
+                    <p style="color:#64748b;font-size:14px;margin-top:5px;">All steps have been completed.</p>
+                    <!-- 50. Reset to initial state -->
+                    <button class="btn btn-secondary" onclick="resetSteps()" style="margin-top:15px;">Reset to Start</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. STICKY FOOTER -->
+        <div class="sticky-footer" id="stickyFooter">
+            <span>© 2024 Interactive UI Components</span>
+            <span>Built with HTML, CSS & JavaScript</span>
+        </div>
+    </div>
+
+    <!-- 8. FLOATING ACTION BUTTON -->
+    <button class="fab" id="fab" onclick="scrollToTop()">↑</button>
+
+    <!-- 15. OVERLAY -->
+    <div class="overlay" id="overlay" onclick="closePopup()"></div>
+
+    <!-- 46-47. CONFIRMATION POPUP -->
+    <div class="popup" id="confirmPopup">
+        <h3>⚠️ Confirm Action</h3>
+        <p>Are you sure you want to proceed? This action will complete all steps.</p>
+        <div class="popup-actions">
+            <!-- 47. Cancel button -->
+            <button class="btn btn-secondary" onclick="closePopup()">Cancel</button>
+            <button class="btn btn-success" onclick="confirmAction()">Yes, Confirm</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== 1. COLLAPSIBLE SIDEBAR =====
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const main = document.getElementById('mainContent');
+            const footer = document.getElementById('stickyFooter');
+            sidebar.classList.toggle('collapsed');
+            main.classList.toggle('expanded');
+            footer.classList.toggle('expanded');
+        }
+
+        // ===== 2. ACTIVE SIDEBAR MENU ITEM =====
+        function setActiveMenu(el, e) {
+            e.preventDefault();
+            document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        // ===== 3. EXPAND/COLLAPSE SUBMENU =====
+        function toggleSubmenu(el, e) {
+            e.preventDefault();
+            el.classList.toggle('open');
+            const submenu = el.nextElementSibling;
+            if (submenu) submenu.classList.toggle('open');
+        }
+
+        // ===== 4. TOGGLE HEADER VISIBILITY =====
+        let headerVisible = true;
+        function toggleHeader() {
+            const header = document.getElementById('mainHeader');
+            headerVisible = !headerVisible;
+            header.classList.toggle('hidden');
+        }
+
+        // ===== 5. STICKY FOOTER ON SCROLL =====
+        window.addEventListener('scroll', function() {
+            const footer = document.getElementById('stickyFooter');
+            if (window.scrollY > 200) {
+                footer.classList.add('visible');
+            } else {
+                footer.classList.remove('visible');
+            }
+        });
+
+        // ===== 6-7. NOTIFICATION BANNER =====
+        let notifTimeout = null;
+        function showNotification(text, type) {
+            const banner = document.getElementById('notifBanner');
+            const notifText = document.getElementById('notifText');
+            notifText.textContent = text;
+            banner.className = 'notification-banner visible';
+            if (type) banner.classList.add(type);
+            if (notifTimeout) clearTimeout(notifTimeout);
+        }
+        function hideNotification() {
+            document.getElementById('notifBanner').classList.remove('visible');
+        }
+        // 7. Auto-hide
+        function showAutoHideNotification() {
+            showNotification('⏱ This will auto-hide in 3 seconds...', 'success');
+            notifTimeout = setTimeout(hideNotification, 3000);
+        }
+
+        // ===== 8. FAB - Scroll to top =====
+        function scrollToTop() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ===== 11-14. DROPDOWN =====
+        function toggleDropdown(id) {
+            const dd = document.getElementById(id);
+            dd.classList.toggle('open');
+        }
+        // 12. Close dropdown on outside click
+        document.addEventListener('click', function(e) {
+            document.querySelectorAll('.dropdown').forEach(dd => {
+                if (!dd.contains(e.target)) dd.classList.remove('open');
+            });
+        });
+        // 14. Change icon based on state
+        function selectDropdownItem(icon, label, e) {
+            e.preventDefault();
+            document.getElementById('dropdownIcon').textContent = icon;
+            document.getElementById('dropdown1').classList.remove('open');
+        }
+
+        // ===== 16-26. CARDS SYSTEM =====
+        const cardsData = [
+            { id: 1, title: 'UI Design Kit', category: 'design', icon: '🎨', desc: 'A comprehensive UI design kit with reusable components and style guides for modern web applications.' },
+            { id: 2, title: 'API Development', category: 'dev', icon: '💻', desc: 'RESTful API development with authentication, rate limiting, and comprehensive documentation.' },
+            { id: 3, title: 'Brand Strategy', category: 'marketing', icon: '📢', desc: 'Complete brand strategy including market analysis, positioning, and communication guidelines.' },
+            { id: 4, title: 'Mobile App UI', category: 'design', icon: '📱', desc: 'Cross-platform mobile application UI with native feel and responsive design patterns.' },
+            { id: 5, title: 'Database Setup', category: 'dev', icon: '🗄️', desc: 'Database architecture setup with optimized schemas, indexing, and migration strategies.' },
+            { id: 6, title: 'SEO Campaign', category: 'marketing', icon: '📈', desc: 'Search engine optimization campaign with keyword research and content strategy.' },
+            { id: 7, title: 'Icon Library', category: 'design', icon: '✨', desc: 'Custom icon library with 500+ icons in multiple formats and sizes.' },
+            { id: 8, title: 'CI/CD Pipeline', category: 'dev', icon: '🔧', desc: 'Continuous integration and deployment pipeline with automated testing and monitoring.' }
+        ];
+        let selectedCardId = null;
+        let currentFilter = 'all';
+        let currentView = 'grid';
+
+        // 28. Replace placeholder with content after delay
+        setTimeout(function() {
+            document.getElementById('placeholderContainer').classList.remove('visible');
+            document.getElementById('cardsGrid').style.display = '';
+            renderCards();
+        }, 2000);
+
+        function renderCards() {
+            const grid = document.getElementById('cardsGrid');
+            const filtered = currentFilter === 'all' ? cardsData : cardsData.filter(c => c.category === currentFilter);
+            grid.innerHTML = '';
+
+            // 26. No results
+            if (filtered.length === 0) {
+                document.getElementById('noResults').classList.add('visible');
+                grid.style.display = 'none';
+            } else {
+                document.getElementById('noResults').classList.remove('visible');
+                grid.style.display = '';
+            }
+
+            filtered.forEach(card => {
+                const div = document.createElement('div');
+                div.className = 'card' + (card.id === selectedCardId ? ' selected' : '');
+                div.onclick = function() { selectCard(card); };
+                div.innerHTML =
+                    '<div class="card-img">' + card.icon + '</div>' +
+                    '<div class="card-title">' + card.title + '</div>' +
+                    '<span class="card-category">' + card.category + '</span>';
+                grid.appendChild(div);
+            });
+
+            // 22. Update count
+            document.getElementById('cardCount').textContent = 'Total: ' + filtered.length + ' cards';
+        }
+
+        // 18-19. Select / unselect card
+        function selectCard(card) {
+            if (selectedCardId === card.id) {
+                selectedCardId = null;
+                document.getElementById('cardDetails').classList.remove('visible');
+            } else {
+                selectedCardId = card.id;
+                // 20. Show selected card details
+                document.getElementById('detailTitle').textContent = card.icon + ' ' + card.title;
+                document.getElementById('detailDesc').textContent = card.desc;
+                document.getElementById('cardDetails').classList.add('visible');
+            }
+            renderCards();
+        }
+
+        // 21. Toggle view
+        function setView(view) {
+            currentView = view;
+            const grid = document.getElementById('cardsGrid');
+            document.getElementById('gridViewBtn').classList.toggle('active', view === 'grid');
+            document.getElementById('listViewBtn').classList.toggle('active', view === 'list');
+            grid.classList.toggle('list-view', view === 'list');
+        }
+
+        // 23-24. Filter by category
+        function filterCards(category, btn) {
+            currentFilter = category;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            renderCards();
+        }
+
+        // 25. Reset filters
+        function resetFilters() {
+            currentFilter = 'all';
+            selectedCardId = null;
+            document.getElementById('cardDetails').classList.remove('visible');
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('.filter-btn').classList.add('active');
+            renderCards();
+        }
+
+        // ===== 29-30. ADD/REMOVE ITEMS =====
+        let itemCounter = 0;
+        function addItem() {
+            const input = document.getElementById('newItemInput');
+            const value = input.value.trim();
+            if (!value) return;
+            itemCounter++;
+            const list = document.getElementById('itemsList');
+            const div = document.createElement('div');
+            div.className = 'list-item';
+            div.id = 'item-' + itemCounter;
+            div.innerHTML = '<span>' + value + '</span><button class="btn btn-danger btn-sm" onclick="removeItem(\'item-' + itemCounter + '\')">✕ Remove</button>';
+            list.appendChild(div);
+            input.value = '';
+            input.focus();
+        }
+        // 30. Animate removal
+        function removeItem(id) {
+            const item = document.getElementById(id);
+            item.classList.add('removing');
+            setTimeout(function() { item.remove(); }, 300);
+        }
+
+        // ===== 31-40. FORM =====
+        // 31/33. Handle input - floating label + helper text
+        function handleInput(el, helperId) {
+            el.classList.toggle('has-value', el.value.length > 0);
+            document.getElementById(helperId).classList.toggle('visible', el.value.length > 0);
+            el.classList.remove('error-border');
+            checkFormValid();
+        }
+        // 34. Error after blur
+        function handleBlur(el, errorId, msg) {
+            if (el.value.trim() === '') {
+                document.getElementById(errorId).classList.add('visible');
+                el.classList.add('error-border');
+            }
+        }
+        function hideError(errorId) {
+            document.getElementById(errorId).classList.remove('visible');
+        }
+
+        // 36. Toggle password visibility
+        function togglePassword() {
+            const pw = document.getElementById('formPassword');
+            const btn = pw.nextElementSibling.nextElementSibling;
+            if (pw.type === 'password') {
+                pw.type = 'text';
+                btn.textContent = '🙈';
+            } else {
+                pw.type = 'password';
+                btn.textContent = '👁';
+            }
+        }
+
+        // 37. Password strength
+        function handlePasswordInput(el) {
+            handleInput(el, 'pwError');
+            hideError('pwError');
+            el.classList.remove('error-border');
+            const val = el.value;
+            const fill = document.getElementById('strengthFill');
+            const text = document.getElementById('strengthText');
+            let strength = 0;
+            if (val.length >= 4) strength++;
+            if (val.length >= 8) strength++;
+            if (/[A-Z]/.test(val) && /[0-9]/.test(val)) strength++;
+            if (/[^A-Za-z0-9]/.test(val)) strength++;
+
+            const levels = [
+                { width: '0%', color: '#e2e8f0', label: '' },
+                { width: '25%', color: '#ef4444', label: 'Weak' },
+                { width: '50%', color: '#f59e0b', label: 'Fair' },
+                { width: '75%', color: '#3b82f6', label: 'Good' },
+                { width: '100%', color: '#22c55e', label: 'Strong' }
+            ];
+            fill.style.width = levels[strength].width;
+            fill.style.background = levels[strength].color;
+            text.textContent = levels[strength].label;
+            text.style.color = levels[strength].color;
+            el.classList.toggle('has-value', val.length > 0);
+            checkFormValid();
+        }
+
+        // 35. Disable submit until filled
+        function checkFormValid() {
+            const name = document.getElementById('formName').value.trim();
+            const email = document.getElementById('formEmail').value.trim();
+            const pw = document.getElementById('formPassword').value;
+            document.getElementById('formSubmitBtn').disabled = !(name && email && pw);
+        }
+
+        // 38-40. Form submit
+        function handleFormSubmit(e) {
+            e.preventDefault();
+            const form = document.getElementById('mainForm');
+            const success = document.getElementById('formSuccess');
+
+            // 40. Disable inputs
+            form.querySelectorAll('input').forEach(input => input.disabled = true);
+            document.getElementById('formSubmitBtn').disabled = true;
+
+            // 38. Show success
+            success.classList.add('visible');
+
+            // 39. Auto-clear after 3 seconds
+            setTimeout(function() {
+                success.classList.remove('visible');
+                form.querySelectorAll('input').forEach(input => {
+                    input.disabled = false;
+                    input.value = '';
+                    input.classList.remove('has-value');
+                });
+                document.querySelectorAll('.helper-text').forEach(h => h.classList.remove('visible'));
+                document.getElementById('strengthFill').style.width = '0';
+                document.getElementById('strengthText').textContent = '';
+                document.getElementById('formSubmitBtn').disabled = true;
+            }, 3000);
+        }
+
+        // ===== 41-43. TABS =====
+        function switchTab(tabId, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        // ===== 44-45. STEP INDICATOR =====
+        let currentStep = 1;
+        function goToStep(step) {
+            currentStep = step;
+            for (let i = 1; i <= 3; i++) {
+                const stepEl = document.getElementById('step' + i);
+                const contentEl = document.getElementById('stepContent' + i);
+                stepEl.className = 'step';
+                contentEl.classList.remove('active');
+                if (i < step) {
+                    stepEl.classList.add('completed');
+                    stepEl.textContent = '✓';
+                } else {
+                    stepEl.textContent = i;
+                }
+                if (i === step) {
+                    stepEl.classList.add('active');
+                    contentEl.classList.add('active');
+                }
+            }
+            // Step lines
+            document.getElementById('line1').className = 'step-line' + (step > 1 ? ' completed' : '');
+            document.getElementById('line2').className = 'step-line' + (step > 2 ? ' completed' : '');
+
+            // Hide spinner/success when navigating
+            document.getElementById('spinnerContainer').classList.remove('visible');
+            document.getElementById('spinnerSuccess').classList.remove('visible');
+        }
+
+        // ===== 46-47. POPUP =====
+        function showPopup() {
+            document.getElementById('overlay').classList.add('active');
+            document.getElementById('confirmPopup').classList.add('active');
+        }
+        function closePopup() {
+            document.getElementById('overlay').classList.remove('active');
+            document.getElementById('confirmPopup').classList.remove('active');
+        }
+
+        // ===== 48-49. LOADING SPINNER =====
+        function confirmAction() {
+            closePopup();
+            // Hide step content
+            document.querySelectorAll('.step-content').forEach(c => c.classList.remove('active'));
+            // 48. Show spinner
+            document.getElementById('spinnerContainer').classList.add('visible');
+
+            // Mark all steps completed
+            for (let i = 1; i <= 3; i++) {
+                document.getElementById('step' + i).className = 'step completed';
+                document.getElementById('step' + i).textContent = '✓';
+            }
+            document.getElementById('line1').className = 'step-line completed';
+            document.getElementById('line2').className = 'step-line completed';
+
+            // 49. Replace spinner with success after 2 seconds
+            setTimeout(function() {
+                document.getElementById('spinnerContainer').classList.remove('visible');
+                document.getElementById('spinnerSuccess').classList.add('visible');
+            }, 2000);
+        }
+
+        // ===== 50. RESET UI =====
+        function resetSteps() {
+            currentStep = 1;
+            document.getElementById('spinnerSuccess').classList.remove('visible');
+            document.getElementById('spinnerContainer').classList.remove('visible');
+            for (let i = 1; i <= 3; i++) {
+                document.getElementById('step' + i).className = 'step';
+                document.getElementById('step' + i).textContent = i;
+                document.getElementById('stepContent' + i).classList.remove('active');
+            }
+            document.getElementById('step1').classList.add('active');
+            document.getElementById('stepContent1').classList.add('active');
+            document.getElementById('line1').className = 'step-line';
+            document.getElementById('line2').className = 'step-line';
+        }
+    </script>
+
+</body>
+</html>
